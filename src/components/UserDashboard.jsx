@@ -17,6 +17,8 @@ import {
   Select,
   Alert,
   Divider,
+  FormControl,
+  InputLabel,
 } from '@mui/material';
 
 export default function UserDashboard() {
@@ -24,7 +26,7 @@ export default function UserDashboard() {
   const [appointments, setAppointments] = useState([]);
   const [selectedDoctor, setSelectedDoctor] = useState('');
   const [slot, setSlot] = useState('');
-  const [slots, setSlots] = useState([]);
+  const [slots, setSlots] = useState({});
   const [open, setOpen] = useState(false);
   const [specializationFilter, setSpecializationFilter] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
@@ -47,14 +49,21 @@ export default function UserDashboard() {
   const fetchSlots = async (doctorId) => {
     try {
       const res = await api.get(`/user/slots?doctorId=${doctorId}`);
-      const available = res.data.filter((s) => !s.isBooked);
-      const sortedSlots = available.sort(
-        (a, b) => new Date(a.start) - new Date(b.start)
-      );
-      setSlots(sortedSlots);
+      const grouped = res.data;
+
+      const sortedGrouped = Object.keys(grouped)
+        .sort()
+        .reduce((acc, dateKey) => {
+          acc[dateKey] = grouped[dateKey].sort(
+            (a, b) => new Date(a.start) - new Date(b.start)
+          );
+          return acc;
+        }, {});
+
+      setSlots(sortedGrouped);
     } catch (err) {
       console.error('Error fetching slots:', err);
-      setSlots([]);
+      setSlots({});
     }
   };
 
@@ -68,12 +77,12 @@ export default function UserDashboard() {
         doctorId: selectedDoctor,
         slotId: slot,
       });
-      setSuccessMsg('Appointment booked successfully'); // ✅ show message
+      setSuccessMsg('Appointment booked successfully');
       setOpen(false);
       setSelectedDoctor('');
       setSlot('');
       fetchData();
-      setTimeout(() => setSuccessMsg(''), 3000); // ✅ auto-hide after 3s
+      setTimeout(() => setSuccessMsg(''), 3000);
     } catch (err) {
       alert('Booking failed');
       console.error(err);
@@ -107,7 +116,7 @@ export default function UserDashboard() {
     if (selectedDoctor) {
       fetchSlots(selectedDoctor);
     } else {
-      setSlots([]);
+      setSlots({});
     }
   }, [selectedDoctor]);
 
@@ -136,48 +145,48 @@ export default function UserDashboard() {
         </Select>
       </Box>
 
-      {/* Booking Dialog */}
       <Dialog open={open} onClose={() => setOpen(false)} fullWidth>
         <DialogTitle>Book an Appointment</DialogTitle>
         <DialogContent>
-          <Select
-            fullWidth
-            value={selectedDoctor}
-            onChange={(e) => setSelectedDoctor(e.target.value)}
-            displayEmpty
-            sx={{ mt: 2 }}
-          >
-            <MenuItem disabled value="">
-              Select Doctor
-            </MenuItem>
-            {filteredDoctors.map((doc) => (
-              <MenuItem key={doc._id} value={doc._id}>
-                {doc.name} - {doc.specialization}
-              </MenuItem>
-            ))}
-          </Select>
+          <FormControl fullWidth sx={{ mt: 2 }}>
+            <InputLabel>Select Doctor</InputLabel>
+            <Select
+              value={selectedDoctor}
+              onChange={(e) => setSelectedDoctor(e.target.value)}
+              label="Select Doctor"
+            >
+              {filteredDoctors.map((doc) => (
+                <MenuItem key={doc._id} value={doc._id}>
+                  {doc.name} - {doc.specialization}
+                </MenuItem>
+              ))}
+            </Select>
+          </FormControl>
 
-          <Select
-            fullWidth
-            value={slot}
-            onChange={(e) => setSlot(e.target.value)}
-            displayEmpty
-            sx={{ mt: 2 }}
-          >
-            <MenuItem disabled value="">
-              Select Slot
-            </MenuItem>
-            {Object.entries(slots).map(([date, dateSlots]) => (
-              <React.Fragment key={date}>
-                <ListSubheader>{new Date(date).toDateString()}</ListSubheader>
-                {dateSlots.map((s) => (
-                  <MenuItem key={s._id} value={s._id}>
-                    {new Date(s.start).toLocaleString()}
-                  </MenuItem>
-                ))}
-              </React.Fragment>
-            ))}
-          </Select>
+          <FormControl fullWidth sx={{ mt: 3 }}>
+            <InputLabel>Select Slot</InputLabel>
+            <Select
+              value={slot || ''}
+              onChange={(e) => setSlot(e.target.value)}
+              label="Select Slot"
+            >
+              {Object.entries(slots).length === 0 ? (
+                <MenuItem disabled>No available slots</MenuItem>
+              ) : (
+                Object.entries(slots).flatMap(([date, dateSlots]) => [
+                  <ListSubheader key={`subheader-${date}`}>
+                    {new Date(date).toDateString()}
+                  </ListSubheader>,
+                  ...dateSlots.map((s) => (
+                    <MenuItem key={s._id} value={s._id}>
+                      {new Date(s.start).toLocaleString()}
+                    </MenuItem>
+                  )),
+                ])
+              )}
+            </Select>
+
+          </FormControl>
         </DialogContent>
         <DialogActions>
           <Button onClick={() => setOpen(false)}>Cancel</Button>
@@ -187,7 +196,6 @@ export default function UserDashboard() {
         </DialogActions>
       </Dialog>
 
-      {/* Success Message */}
       {successMsg && (
         <Alert severity="success" sx={{ mb: 2 }}>
           {successMsg}
@@ -214,8 +222,8 @@ export default function UserDashboard() {
                 <ListItemText
                   primary={`${appt.doctorId?.name} (${appt.doctorId?.specialization})`}
                   secondary={`Time: ${appt.slotId?.start
-                      ? new Date(appt.slotId.start).toLocaleString()
-                      : 'Not Scheduled'
+                    ? new Date(appt.slotId.start).toLocaleString()
+                    : 'Not Scheduled'
                     }`}
                 />
                 <Button
