@@ -5,6 +5,7 @@ import {
   Typography,
   Box,
   Button,
+  ListSubheader,
   List,
   ListItem,
   ListItemText,
@@ -57,27 +58,27 @@ export default function UserDashboard() {
     }
   };
 
-const handleBook = async () => {
-  if (!selectedDoctor || !slot) {
-    alert('Please select both doctor and slot');
-    return;
-  }
-  try {
-    await api.post('/user/appointments', {
-      doctorId: selectedDoctor,
-      slotId: slot,
-    });
-    setSuccessMsg('Appointment booked successfully'); // ✅ show message
-    setOpen(false);
-    setSelectedDoctor('');
-    setSlot('');
-    fetchData();
-    setTimeout(() => setSuccessMsg(''), 3000); // ✅ auto-hide after 3s
-  } catch (err) {
-    alert('Booking failed');
-    console.error(err);
-  }
-};
+  const handleBook = async () => {
+    if (!selectedDoctor || !slot) {
+      alert('Please select both doctor and slot');
+      return;
+    }
+    try {
+      await api.post('/user/appointments', {
+        doctorId: selectedDoctor,
+        slotId: slot,
+      });
+      setSuccessMsg('Appointment booked successfully'); // ✅ show message
+      setOpen(false);
+      setSelectedDoctor('');
+      setSlot('');
+      fetchData();
+      setTimeout(() => setSuccessMsg(''), 3000); // ✅ auto-hide after 3s
+    } catch (err) {
+      alert('Booking failed');
+      console.error(err);
+    }
+  };
 
   const handleCancel = async (id) => {
     if (!window.confirm('Are you sure you want to cancel this appointment?')) return;
@@ -166,10 +167,15 @@ const handleBook = async () => {
             <MenuItem disabled value="">
               Select Slot
             </MenuItem>
-            {slots.map((s) => (
-              <MenuItem key={s._id} value={s._id}>
-                {new Date(s.start).toLocaleString()}
-              </MenuItem>
+            {Object.entries(slots).map(([date, dateSlots]) => (
+              <React.Fragment key={date}>
+                <ListSubheader>{new Date(date).toDateString()}</ListSubheader>
+                {dateSlots.map((s) => (
+                  <MenuItem key={s._id} value={s._id}>
+                    {new Date(s.start).toLocaleString()}
+                  </MenuItem>
+                ))}
+              </React.Fragment>
             ))}
           </Select>
         </DialogContent>
@@ -207,11 +213,10 @@ const handleBook = async () => {
               >
                 <ListItemText
                   primary={`${appt.doctorId?.name} (${appt.doctorId?.specialization})`}
-                  secondary={`Time: ${
-                    appt.slotId?.start
+                  secondary={`Time: ${appt.slotId?.start
                       ? new Date(appt.slotId.start).toLocaleString()
                       : 'Not Scheduled'
-                  }`}
+                    }`}
                 />
                 <Button
                   variant="outlined"

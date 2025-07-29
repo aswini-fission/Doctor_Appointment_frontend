@@ -37,7 +37,7 @@ export default function DoctorDashboard() {
 
   const fetchSlots = async () => {
     try {
-      const res = await api.get('/doctor/myslots'); // Should return only unbooked slots
+      const res = await api.get('/doctor/myslots');
       setSlots(res.data);
     } catch (err) {
       console.error('Error fetching slots:', err);
@@ -140,7 +140,7 @@ export default function DoctorDashboard() {
                 secondary={`Slot: ${a.slotId?.start
                   ? new Date(a.slotId.start).toLocaleString()
                   : 'N/A'
-                }`}
+                  }`}
               />
             </ListItem>
           ))
@@ -151,25 +151,28 @@ export default function DoctorDashboard() {
       <Dialog open={showSlotModal} onClose={() => setShowSlotModal(false)} fullWidth maxWidth="sm">
         <DialogTitle>Available Slots</DialogTitle>
         <DialogContent dividers>
-          {slots.length === 0 ? (
+          {Object.keys(slots).length === 0 ? (
             <Typography>No available slots</Typography>
           ) : (
-            <List>
-              {slots.map((slot) => (
-                <ListItem
-                  key={slot._id}
-                  secondaryAction={
-                    <IconButton edge="end" onClick={() => deleteSlot(slot._id)}>
-                      <DeleteIcon color="error" />
-                    </IconButton>
-                  }
-                >
-                  <ListItemText
-                    primary={new Date(slot.start).toLocaleString()}
-                  />
-                </ListItem>
-              ))}
-            </List>
+            Object.entries(slots).map(([date, slotList]) => (
+              <Box key={date} sx={{ mb: 2 }}>
+                <Typography variant="subtitle1">{new Date(date).toDateString()}</Typography>
+                <List>
+                  {slotList.map((slot) => (
+                    <ListItem
+                      key={slot._id}
+                      secondaryAction={
+                        <IconButton edge="end" onClick={() => deleteSlot(slot._id)}>
+                          <DeleteIcon color="error" />
+                        </IconButton>
+                      }
+                    >
+                      <ListItemText primary={new Date(slot.start).toLocaleString()} />
+                    </ListItem>
+                  ))}
+                </List>
+              </Box>
+            ))
           )}
         </DialogContent>
         <DialogActions>
