@@ -186,7 +186,7 @@ export default function AdminDashboard() {
       <Typography variant="h6" gutterBottom>Doctors</Typography>
       <Paper sx={{ mb: 4, p: 2 }}>
         {doctors.length === 0 ? (
-          <Typography color="text.secondary">No doctor found.</Typography>
+          <Typography color="text.secondary">No doctors found.</Typography>
         ) : (
           <List>
             {doctors.map((d) => (

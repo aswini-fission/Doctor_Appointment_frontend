@@ -31,7 +31,7 @@ export default function Navbar() {
   useEffect(() => {
     if (isLoggedIn) {
       api.get('/profile')
-        .then(res => setUser(res.data))
+        .then(response => setUser(response.data))
         .catch(err => {
           console.error('Failed to load profile', err);
           logout(); // logout if token invalid
